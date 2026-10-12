@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 # patch-monday.sh — patch the fleet, canary-first.
 #
+# FROZEN, on purpose. This is the emergency fallback: it patches 8 hosts at once
+# behind xargs and is kept working, not developed. patch-herdr.sh is the one that
+# gets changes. Do not "improve" this one — the whole point is that it is the
+# thing you reach for when the other is the problem.
+#
+# It has since diverged from patch-herdr.sh in three ways worth knowing:
+#   - UPDATES_AVAILABLE here counts every non-blank line of check-update output,
+#     so it reads a little high (Security: notes, Obsoleting headers). The herdr
+#     version counts package lines only.
+#   - it never emits REBOOT_REQUIRED unless --reboot report is passed, and does
+#     not capture the dnf transaction id.
+#   - it writes summary-<phase>.tsv, not the 8-column summary.tsv that
+#     patch-history.sh prefers. History reads these runs, but only partially.
+#
 # Phase 1 (canary): patch the 'canary'-tagged test hosts, reboot them, wait for
 #                   them to come back. If any fail, STOP — the fleet is untouched.
 # Phase 2 (main):   after you confirm, patch the 'tux'-tagged hosts in parallel.
