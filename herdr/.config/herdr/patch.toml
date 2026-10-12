@@ -1,0 +1,112 @@
+# herdr configuration for the fleet-patching session (patch-herdr.sh)
+#
+# patch-herdr.sh starts its isolated `patch` instance with HERDR_CONFIG_PATH
+# pointing at this file, so the patch session can look different from the daily
+# one without config.toml being touched. Read the next paragraph before editing.
+#
+# A separate config file starts from herdr's DEFAULTS, not from config.toml.
+# Everything in config.toml that matters here is therefore restated below, and
+# when you change one of those in config.toml you have to change it here too.
+# Like config.toml this is a diff against the defaults (checked on v0.9.1);
+# what is new is the patch-specific block at the bottom of each section.
+#
+# Reload a running patch session with
+#   HERDR_CONFIG_PATH=<this file> herdr --session patch server reload-config
+onboarding = false
+
+[theme]
+# Carried over from config.toml: Catppuccin Mocha, same as WezTerm. Without it
+# the patch session would be the default theme, which is also catppuccin today,
+# but pinning it keeps the two from drifting apart if the default ever changes.
+name = "catppuccin"
+
+[terminal]
+default_shell = "/bin/bash"
+
+# Carried over, and the one that bites hardest: without a login shell the host
+# panes lose PATH from ~/.bashrc and the `ssh` -> ssh.exe alias, so every one of
+# the 53 tabs would fail to reach its host. Do not drop this.
+shell_mode = "login"
+
+[keys]
+# Everything below is carried over from config.toml so the keys under your
+# fingers do not change when you switch from the daily session to the patch one.
+prefix = "ctrl+b"
+
+# reload_config and resize_mode are swapped, see config.toml for the reason.
+reload_config = "prefix+r"
+resize_mode = "prefix+shift+r"
+detach = "prefix+d"
+split_vertical = ["prefix+%", "prefix+v"]
+split_horizontal = ['prefix+"', "prefix+minus"]
+
+# 53 tabs wide: ctrl+1..9 gets you back to the fleet control tab in one key.
+switch_tab = ["prefix+1..9", "ctrl+1..9"]
+
+# Patch-specific: walk the agents sidebar without touching the mouse. With the
+# 'f' filter on the fleet tab the list is only hosts that need you, so
+# prefix+] is "take me to the next one" and prefix+[
+# goes back. Both are unbound by default. Neither collides with anything in
+# config.toml or herdr's defaults, and unlike % and " they are unshifted keys
+# that terminals do not swallow. prefix+a is deliberately avoided, config.toml
+# keeps it reserved for the mux-add popup.
+next_agent = "prefix+]"
+previous_agent = "prefix+["
+
+[ui]
+# Carried over from config.toml, the tmux-style look: shared dividers, no outer
+# frame, tabs created without a naming prompt, symbol status glyphs.
+mouse_capture = true
+tab_bar_position = "top"
+pane_outer_borders = false
+pane_gaps = false
+prompt_new_tab_name = false
+
+# Carried over, and it matters more here: the state icon is the first thing on
+# every sidebar row, and the symbols (blocked, working, idle) are distinguishable
+# at a glance where the default coloured dots are not.
+status_indicators = "symbols"
+
+# Deliberately NOT agent_panel_sort = "priority". It sounds right — flagged
+# hosts to the top — but herdr also ranks a finished host you have not opened
+# above one you have, so simply reading a tab makes its row jump to the bottom
+# and the list reshuffles under you all run. Stable order, matching the tab
+# order, turned out to be far easier to follow. The 'f' key on the fleet tab
+# filters the sidebar down to what needs attention, which is what priority was
+# really for.
+
+# Patch-specific: the widest the sidebar is allowed to be. A one-line row is
+# "icon host phase state", and at the default 26 columns that truncates to
+# "lxweb... · upgr... · work...". 36 fits host, phase and a short blocked label.
+sidebar_width = 36
+
+# Carried over, and easy to miss: the default delivery is "off", which would
+# silently swallow every notification the patch script raises. Per-host
+# working -> blocked transitions are the whole reason for watching this session.
+[ui.toast]
+delivery = "herdr"
+
+# Patch-specific: one line per host instead of the default two, because 53 hosts
+# at two rows each is over 100 lines of sidebar. Icon, host, then the state
+# label, which the script sets to something worth reading in every state:
+# 'checking', 'upgrading', the result on success, the failure marker on a flagged
+# host. $phase is deliberately left out — it only repeated what the label and the
+# icon already said ('sapwd2 · done · done').
+[ui.sidebar.agents]
+rows = [["state_icon", "$host", "state_text"]]
+
+# Patch-specific: the space row carries the fleet progress that the script
+# pushes as workspace tokens instead of branch and git status, which mean
+# nothing for a patch run. The second row renders as "done · total · flagged",
+# e.g. "1 · 53 · 2". Tokens print bare, there is no way to add a label.
+[ui.sidebar.spaces]
+rows = [["state_icon", "workspace"], ["$done", "$total", "$flagged"]]
+
+# Not carried over from config.toml, on purpose:
+#   [ui.sidebar.agents.rows_by_agent] claude = ...
+#       The hosts report themselves as agent=<host>, never as claude, so the
+#       override would never match, and it would not be one line anyway.
+#   [[keys.command]] prefix+a popup
+#       Already commented out there, because mux-add.sh does not exist here.
+# Settings that equal herdr's default in config.toml (new_cwd and so on) are not
+# restated here either, a fresh file gets the default anyway.

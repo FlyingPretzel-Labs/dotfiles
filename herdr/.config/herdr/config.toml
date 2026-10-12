@@ -43,6 +43,15 @@ resize_mode = "prefix+shift+r"
 # tmux: bind d detach-client (herdr defaults to prefix+q)
 detach = "prefix+d"
 
+# patch-herdr.sh opens a tab per host, so a fleet run runs 50+ tabs wide and the
+# control tab ends up a long way from whatever you are reading. prefix+1..9 is
+# kept (it is the tmux muscle memory), with bare ctrl+1..9 added on top so
+# getting back to the run is one keystroke instead of a chord. WezTerm does not
+# claim ctrl+1 — wezterm.lua uses ctrl+shift for its own tabs.
+# Set here rather than in [keys.indexed]: herdr's own default-config dump marks
+# that table legacy and says to prefer switch_tab for new configs.
+switch_tab = ["prefix+1..9", "ctrl+1..9"]
+
 # tmux: bind % split-window -h  -> side-by-side panes, vertical divider
 # tmux: bind " split-window -v  -> stacked panes, horizontal divider
 # Bound as arrays: the tmux punctuation first for muscle memory, then herdr's
@@ -55,7 +64,9 @@ split_horizontal = ['prefix+"', "prefix+minus"]
 # Already identical to tmux, left at herdr's defaults — do not re-bind:
 #   new_tab        prefix+c    close_pane   prefix+x
 #   next_tab       prefix+n    zoom         prefix+z
-#   previous_tab   prefix+p    switch_tab   prefix+1..9
+#   previous_tab   prefix+p
+# (switch_tab was in this list until the patch-herdr tab-per-host runs; it is
+#  re-bound above to add ctrl+1..9 alongside the default prefix+1..9.)
 #   focus_pane_*   prefix+h/j/k/l
 #
 # NOTE: prefix+e is herdr's edit_scrollback. In .tmux.conf that key is the
