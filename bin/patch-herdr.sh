@@ -960,9 +960,18 @@ case "$MODE" in
           [ -d "$rep" ] && rep="$rep/report.txt"
           [ -r "$rep" ] || { echo "No report at $rep" >&2; exit 1; }
           cat "$rep"; exit 0 ;;
-  stop)   herdr session stop "$SESSION" >/dev/null 2>&1
-          herdr session delete "$SESSION" >/dev/null 2>&1
-          echo "Herdr instance '$SESSION' stopped and removed."; exit 0 ;;
+  stop)   # Run from inside the instance's own pane — which is the common case,
+          # since that is where you are when you decide you are done — stopping
+          # the server kills this process mid-line and the delete never happens,
+          # leaving the session listed as 'stopped' forever. Hand it to a
+          # detached process that outlives the server.
+          rm -f "$HOME/patch-logs/.$SESSION.lock"
+          setsid --fork bash -c "herdr session stop $(printf '%q' "$SESSION") >/dev/null 2>&1
+                                 sleep 2
+                                 herdr session delete $(printf '%q' "$SESSION") >/dev/null 2>&1" \
+                 </dev/null >/dev/null 2>&1
+          echo "Herdr instance '$SESSION' stopped and removed."
+          sleep 4; exit 0 ;;
 esac
 
 # Herdr blocks nested launches by design, so this cannot attach from inside a pane.
