@@ -104,12 +104,21 @@ config.keys = {
   -- modifier 5 = Ctrl, 2 = Shift (matches pt_input_extras CSI-u aliases).
   { key = 'Enter', mods = 'CTRL',  action = act.SendString '\x1b[13;5u' },
   { key = 'Enter', mods = 'SHIFT', action = act.SendString '\x1b[13;2u' },
+  -- Swallow F15. The keep-awake script (OneDrive\Dokumente\Healthcheck-Wezterm.ps1)
+  -- sends Shift+F15 every 30-200 s; in WezTerm's win32 input mode the press and
+  -- release reached the shell as two NUL bytes and showed up as ^@^@ (2026-12-01).
+  { key = 'F15', mods = 'NONE',  action = act.Nop },
+  { key = 'F15', mods = 'SHIFT', action = act.Nop },
 }
 config.initial_rows = 48
 config.initial_cols = 150
 
 config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
 config.enable_kitty_keyboard = false
+-- No win32 input mode: it forwards key RELEASES too, so the F15 from the
+-- keep-awake script still arrived as a NUL (^@) on release even with the Nop
+-- binding below. Plain VT input is all WSL needs. (2026-12-01)
+config.allow_win32_input_mode = false
 
 -- ── Top bar: clean, minimal tab bar + integrated window buttons ────────────
 -- The bar blends into the Catppuccin Mocha background; the active tab uses the
