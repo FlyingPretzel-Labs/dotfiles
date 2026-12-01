@@ -17,7 +17,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CFG="${SSH_CONFIG:-/mnt/c/Users/KA3135/.ssh/config}"
-LABEL="${LABEL:-Ad-hoc Grid}"
+LABEL="${LABEL:-}"   # empty = name the tab after the picked hosts (set below)
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -63,4 +63,17 @@ if [ "${#PICKED[@]}" -eq 0 ]; then
 fi
 
 echo "Building synced grid for ${#PICKED[@]} host(s): ${PICKED[*]}"
+# No -l given: label the tab with the hosts. 1-3 hosts are listed in full,
+# more than that shows the first one plus a count ("lxweb1 +4").
+if [ -z "$LABEL" ]; then
+  if [ "${#PICKED[@]}" -le 3 ]; then
+    LABEL="$(printf '%s, ' "${PICKED[@]}")"; LABEL="${LABEL%, }"
+  else
+    LABEL="${PICKED[0]} +$(( ${#PICKED[@]} - 1 ))"
+  fi
+fi
+# Unique tmux session per picker run. Without this every run lands in the same
+# session name ("mux"), and mux.sh kills that session first — which closed the
+# previous Ctrl+Shift+S grid instead of giving you a second one alongside it.
+export SESSION="${SESSION:-mux-pick-$(date +%H%M%S)-$$}"
 exec "$HERE/mux.sh" -l "$LABEL" "${PICKED[@]}"
